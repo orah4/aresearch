@@ -1,0 +1,14 @@
+[
+    {
+        "fullname": "System Administrator",
+        "email": "admin@afrihub.com",
+        "password": "scrypt:32768:8:1$WViwDsggLcbnZKnJ$f5ee82576d9a0c92605d0007fbdc151bfb99cd4709aab51937dc0d3f39571c05510da636321f65af9003e58ba93bd08478feba44196090e42357e82b89680796",
+        "role": "admin"
+    },
+    {
+        "fullname": "Richard Orah",
+        "email": "orahseun@gmail.com",
+        "password": "scrypt:32768:8:1$vu6rq6VobPUPqWzm$9c7dfb140060d28a8b9f926445fe27474fb4ac8c9a8111304a05632c4236bd189497ea04b08e5ca2732f5b063676ce3fb17dee220668c0381c2009bf4ac43e0a",
+        "role": "user"
+    }
+]

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Register | Afri Knowledge Hub{% endblock %}
+
+{% block content %}
+
+<div class="flex justify-center mt-10 premium-font">
+    <div class="auth-card w-full max-w-md">
+
+        <!-- Avatar -->
+        <div class="text-center">
+            <img src="{{ url_for('static', filename='avatar.png') }}"
+                 class="mx-auto rounded-full shadow-md w-24 h-24 object-cover border-4 border-gray-200">
+            <h2 class="mt-4 text-2xl font-bold">Create Account</h2>
+            <p class="text-gray-500 text-sm">Afri Knowledge Hub</p>
+        </div>
+
+        <form method="POST" class="mt-6 space-y-4">
+
+            <!-- Full Name Input -->
+            <div class="flex">
+                <div class="input-icon">
+                    <i class="bi bi-person-fill text-blue-600"></i>
+                </div>
+                <input type="text" name="fullname"
+                       class="input-field"
+                       placeholder="Full Name"
+                       required>
+            </div>
+
+            <!-- Email Input -->
+            <div class="flex">
+                <div class="input-icon">
+                    <i class="bi bi-envelope-fill text-blue-600"></i>
+                </div>
+                <input type="email" name="email"
+                       class="input-field"
+                       placeholder="Email"
+                       required>
+            </div>
+
+            <!-- Password Input -->
+            <div class="flex">
+                <div class="input-icon">
+                    <i class="bi bi-lock-fill text-blue-600"></i>
+                </div>
+                <input type="password" name="password"
+                       class="input-field"
+                       placeholder="Password"
+                       required>
+            </div>
+
+            <!-- Register Button -->
+            <button class="primary-btn">Register</button>
+
+        </form>
+
+        <!-- Divider -->
+        <div class="soft-divider my-6"></div>
+
+        <p class="text-center text-sm text-gray-600">
+            Already have an account?
+            <a href="{{ url_for('login') }}" class="text-blue-600 font-semibold hover:underline">
+                Login
+            </a>
+        </p>
+
+    </div>
+</div>
+
+{% endblock %}

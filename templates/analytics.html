@@ -1,0 +1,237 @@
+{% extends "admin_base.html" %}
+{% block title %}Analytics | Afri Knowledge Hub{% endblock %}
+
+{% block content %}
+
+<h2 class="text-2xl font-bold mb-6 text-gray-800">Publication Analytics</h2>
+
+<!-- SUMMARY CARDS -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5">
+        <p class="text-gray-500 text-sm">Total Papers</p>
+        <p id="summary-total-papers" class="text-3xl font-bold mt-1">{{ summary.total_papers }}</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5">
+        <p class="text-gray-500 text-sm">Distinct Years</p>
+        <p id="summary-total-years" class="text-3xl font-bold mt-1">{{ summary.total_years }}</p>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5">
+        <p class="text-gray-500 text-sm">Distinct Journals</p>
+        <p id="summary-total-journals" class="text-3xl font-bold mt-1">{{ summary.total_journals }}</p>
+    </div>
+</div>
+
+<!-- FILTERS + EXPORTS -->
+<div class="bg-white rounded-xl shadow-md border border-gray-200 p-5 mb-6">
+    <form id="filter-form" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
+        <!-- YEAR -->
+        <div>
+            <label class="block text-sm font-medium text-gray-600 mb-1">Year</label>
+            <select name="year" id="filter-year"
+                    class="w-full border-gray-300 rounded-lg text-sm py-2 px-3">
+                <option value="">All Years</option>
+                {% for y in years %}
+                <option value="{{ y }}">{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- AUTHOR -->
+        <div>
+            <label class="block text-sm font-medium text-gray-600 mb-1">Author</label>
+            <select name="author" id="filter-author"
+                    class="w-full border-gray-300 rounded-lg text-sm py-2 px-3">
+                <option value="">All Authors</option>
+                {% for a in authors %}
+                <option value="{{ a }}">{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- JOURNAL -->
+        <div>
+            <label class="block text-sm font-medium text-gray-600 mb-1">Journal / Conference</label>
+            <select name="journal" id="filter-journal"
+                    class="w-full border-gray-300 rounded-lg text-sm py-2 px-3">
+                <option value="">All Journals</option>
+                {% for j in journals %}
+                <option value="{{ j }}">{{ j }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="flex flex-wrap gap-2">
+            <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
+                Apply Filters
+            </button>
+            <button type="button" id="btn-reset-filters"
+                    class="border border-gray-300 text-gray-700 text-sm px-3 py-2 rounded-lg">
+                Reset
+            </button>
+        </div>
+    </form>
+
+    <!-- EXPORT -->
+    <div class="mt-4 flex flex-wrap gap-2">
+        <button id="btn-export-csv"
+                class="bg-green-600 hover:bg-green-700 text-white text-sm px-3 py-2 rounded-lg">
+            Export CSV
+        </button>
+        <button id="btn-export-excel"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm px-3 py-2 rounded-lg">
+            Export Excel
+        </button>
+        <button id="btn-export-pdf"
+                class="bg-red-600 hover:bg-red-700 text-white text-sm px-3 py-2 rounded-lg">
+            Export PDF
+        </button>
+    </div>
+</div>
+
+<!-- CHARTS GRID -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- BAR CHART -->
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5">
+        <h3 class="text-lg font-semibold text-gray-700 mb-4">Publications by Year</h3>
+        <div class="relative h-64">
+            <canvas id="yearChart"></canvas>
+        </div>
+    </div>
+
+    <!-- PIE CHART -->
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5">
+        <h3 class="text-lg font-semibold text-gray-700 mb-4">Publications by Journal / Conference</h3>
+        <div class="relative h-64">
+            <canvas id="journalChart"></canvas>
+        </div>
+    </div>
+
+    <!-- LINE CHART -->
+    <div class="bg-white rounded-xl shadow-md border border-gray-200 p-5 lg:col-span-2">
+        <h3 class="text-lg font-semibold text-gray-700 mb-4">Publications Timeline</h3>
+        <div class="relative h-72">
+            <canvas id="timelineChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- KEEP YOUR FULL JAVASCRIPT BELOW EXACTLY AS YOU SENT IT -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    function loadAnalytics() {
+        const year = document.getElementById("filter-year").value;
+        const author = document.getElementById("filter-author").value;
+        const journal = document.getElementById("filter-journal").value;
+
+        fetch(`/admin/analytics-data?year=${year}&author=${author}&journal=${journal}`)
+            .then(response => response.json())
+            .then(data => {
+                updateSummary(data.summary);
+                renderYearChart(data.year_stats);
+                renderJournalChart(data.journal_stats);
+                renderTimelineChart(data.timeline_stats);
+            });
+    }
+
+    // SUMMARY UPDATE
+    function updateSummary(summary) {
+        document.getElementById("summary-total-papers").textContent = summary.total_papers;
+        document.getElementById("summary-total-years").textContent = summary.total_years;
+        document.getElementById("summary-total-journals").textContent = summary.total_journals;
+    }
+
+    // YEAR CHART
+    let yearChart;
+    function renderYearChart(stats) {
+        const ctx = document.getElementById("yearChart").getContext("2d");
+
+        if (yearChart) yearChart.destroy();
+
+        yearChart = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: Object.keys(stats),
+                datasets: [{
+                    label: "Papers",
+                    data: Object.values(stats),
+                    backgroundColor: "rgba(59, 130, 246, 0.5)",
+                    borderColor: "#3b82f6",
+                    borderWidth: 2
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+
+    // JOURNAL CHART
+    let journalChart;
+    function renderJournalChart(stats) {
+        const ctx = document.getElementById("journalChart").getContext("2d");
+
+        if (journalChart) journalChart.destroy();
+
+        journalChart = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+                labels: Object.keys(stats),
+                datasets: [{
+                    data: Object.values(stats),
+                    backgroundColor: ["#3b82f6", "#10b981", "#f59e0b", "#ef4444"]
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+
+    // TIMELINE CHART
+    let timelineChart;
+    function renderTimelineChart(stats) {
+        const ctx = document.getElementById("timelineChart").getContext("2d");
+
+        if (timelineChart) timelineChart.destroy();
+
+        timelineChart = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: Object.keys(stats),
+                datasets: [{
+                    label: "Publications",
+                    data: Object.values(stats),
+                    borderColor: "#3b82f6",
+                    fill: false
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+
+    // LISTENERS
+    document.getElementById("filter-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        loadAnalytics();
+    });
+
+    document.getElementById("btn-reset-filters").addEventListener("click", function () {
+        window.location.href = "/admin/analytics";
+    });
+
+    // INITIAL LOAD
+    loadAnalytics();
+
+});
+</script>
+
+
+{% endblock %}

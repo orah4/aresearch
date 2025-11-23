@@ -1,0 +1,7 @@
+Flask
+gunicorn
+json5
+chart.js
+python-dotenv
+flask_session
+

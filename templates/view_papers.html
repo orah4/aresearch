@@ -1,0 +1,56 @@
+{% extends "admin_base.html" %}
+{% block title %}All Papers | Afri Knowledge Hub{% endblock %}
+
+{% block content %}
+
+<h1 class="text-2xl font-bold text-gray-800 mb-6">All Uploaded Papers</h1>
+
+{% if papers %}
+<div class="overflow-x-auto">
+    <table class="min-w-full rounded-lg overflow-hidden shadow bg-white">
+        <thead class="bg-gray-100 border-b">
+            <tr>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">Author</th>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">Title</th>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">Journal</th>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">Year</th>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">Uploaded By</th>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">Uploaded At</th>
+                <th class="text-left px-4 py-3 font-semibold text-gray-600">File</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for p in papers %}
+            <tr class="border-b hover:bg-gray-50 transition">
+                <td class="px-4 py-3">{{ p.author }}</td>
+                <td class="px-4 py-3">{{ p.title }}</td>
+                <td class="px-4 py-3">{{ p.journal }}</td>
+                <td class="px-4 py-3">{{ p.year }}</td>
+                <td class="px-4 py-3">{{ p.uploaded_by }}</td>
+                <td class="px-4 py-3">{{ p.uploaded_at }}</td>
+                <td class="px-4 py-3">
+                    {% if p.file %}
+                    <a href="{{ url_for('download_file', filename=p.file) }}"
+                       class="inline-flex items-center gap-2 bg-blue-600 text-white px-3 py-1.5 rounded-lg shadow hover:bg-blue-700 transition">
+                        <i class="bi bi-download"></i>
+                        Download
+                    </a>
+                    {% else %}
+                    <span class="text-gray-400 italic">N/A</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+<div class="w-full bg-white shadow rounded-lg py-10 text-center text-gray-500 text-lg">
+    <i class="bi bi-journal-x text-4xl text-gray-400 mb-3"></i>
+    <p>No papers found.</p>
+</div>
+{% endif %}
+
+{% endblock %}
