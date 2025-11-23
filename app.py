@@ -3,6 +3,7 @@ import io
 import csv
 import json
 import datetime
+
 from flask import (
     Flask,
     render_template,
@@ -16,6 +17,7 @@ from flask import (
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+
 
 # -------------------------------------------------
 # Basic Flask setup
@@ -39,17 +41,18 @@ PAPERS_FILE = os.path.join(BASE_DIR, "papers.json")
 # Helper functions for JSON storage
 # -------------------------------------------------
 def read_json(path):
+    """Safely read JSON or return empty list if missing / bad."""
     if not os.path.exists(path):
         return []
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
-        # If file is corrupted or empty, reset it
         return []
 
 
 def write_json(path, data):
+    """Write JSON with pretty formatting."""
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4)
 
@@ -63,6 +66,7 @@ def ensure_default_admin():
     """
     users = read_json(USERS_FILE)
     has_admin = any(u.get("role") == "admin" for u in users)
+
     if not has_admin:
         default_admin = {
             "fullname": "System Administrator",
@@ -74,10 +78,8 @@ def ensure_default_admin():
         write_json(USERS_FILE, users)
 
 
-# -------------------------------------------------
-# Run initialization immediately (Flask 3 compatible)
-# -------------------------------------------------
 def init_system():
+    """Create JSON files & default admin on first run."""
     if not os.path.exists(USERS_FILE):
         write_json(USERS_FILE, [])
     if not os.path.exists(PAPERS_FILE):
@@ -85,6 +87,7 @@ def init_system():
     ensure_default_admin()
 
 
+# Run initialization immediately (Flask 3 compatible)
 init_system()
 
 
@@ -95,9 +98,9 @@ def login_required(role=None):
     """
     Simple helper to check login and (optionally) role.
 
-    Usage:
-        if not login_required(): return redirect(...)
-        if not login_required("admin"): return redirect(...)
+    Usage in routes:
+        if not login_required(): return redirect(url_for("login"))
+        if not login_required("admin"): return redirect(url_for("login"))
     """
     if "email" not in session:
         return False
@@ -134,17 +137,78 @@ def get_filtered_papers_from_request():
 
 
 # -------------------------------------------------
-# Authentication routes
+# PUBLIC LANDING + SEARCH
 # -------------------------------------------------
 @app.route("/")
 def home():
+    """
+    Public landing page.
+
+    - Shows search bar and list of papers (title, author, year, journal).
+    - NO login required to view/search.
+    - Download still requires login (via /download/<filename>).
+    """
+    papers = read_json(PAPERS_FILE)
+
+    # Filters
+    q = request.args.get("q", "").strip().lower()
+    year_filter = request.args.get("year", "").strip()
+    journal_filter = request.args.get("journal", "").strip()
+
+    filtered = []
+    for p in papers:
+        if year_filter and p.get("year") != year_filter:
+            continue
+        if journal_filter and journal_filter.lower() not in p.get("journal", "").lower():
+            continue
+        if q:
+            haystack = " ".join(
+                [
+                    p.get("title", ""),
+                    p.get("author", ""),
+                    p.get("journal", ""),
+                    p.get("year", ""),
+                ]
+            ).lower()
+            if q not in haystack:
+                continue
+        filtered.append(p)
+
+    # Sort newest first
+    filtered = sorted(
+        filtered,
+        key=lambda x: x.get("uploaded_at", ""),
+        reverse=True,
+    )
+
+    # Options for filters
+    years = sorted({p.get("year") for p in papers if p.get("year")})
+    journals = sorted({p.get("journal") for p in papers if p.get("journal")})
+
+    # Info about logged-in user (optional)
+    current_user = None
     if "email" in session:
-        if session.get("role") == "admin":
-            return redirect(url_for("admin_dashboard"))
-        return redirect(url_for("user_dashboard"))
-    return redirect(url_for("login"))
+        current_user = {
+            "fullname": session.get("fullname"),
+            "role": session.get("role"),
+            "email": session.get("email"),
+        }
+
+    return render_template(
+        "home.html",          # <-- design this as your landing page
+        user=current_user,
+        papers=filtered,
+        q=q,
+        year_filter=year_filter,
+        journal_filter=journal_filter,
+        years=years,
+        journals=journals,
+    )
 
 
+# -------------------------------------------------
+# Authentication routes
+# -------------------------------------------------
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -192,7 +256,10 @@ def login():
                 session["email"] = u.get("email")
                 session["fullname"] = u.get("fullname")
                 session["role"] = u.get("role")
+
                 flash("Login successful.", "success")
+
+                # Redirect according to role
                 if u.get("role") == "admin":
                     return redirect(url_for("admin_dashboard"))
                 return redirect(url_for("user_dashboard"))
@@ -205,7 +272,7 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear()
-    # No flash message – clean logout
+    # Clean logout, no flash to avoid confusion
     return redirect(url_for("login"))
 
 
@@ -243,7 +310,6 @@ def user_papers():
     if not login_required():
         return redirect(url_for("login"))
 
-    # User info for sidebar / header
     user = {
         "fullname": session.get("fullname"),
         "email": session.get("email"),
@@ -252,7 +318,7 @@ def user_papers():
     email = session.get("email")
     all_papers = [p for p in read_json(PAPERS_FILE) if p.get("uploaded_by") == email]
 
-    # ------------- Filters -------------
+    # Filters
     q = request.args.get("q", "").strip().lower()
     year_filter = request.args.get("year", "").strip()
     journal_filter = request.args.get("journal", "").strip()
@@ -276,14 +342,13 @@ def user_papers():
                 continue
         filtered.append(p)
 
-    # Sort (newest first by uploaded_at)
     filtered = sorted(
         filtered,
         key=lambda x: x.get("uploaded_at", ""),
         reverse=True,
     )
 
-    # ------------- Pagination -------------
+    # Pagination
     total_results = len(filtered)
     per_page = 10
     try:
@@ -298,7 +363,6 @@ def user_papers():
 
     total_pages = max((total_results + per_page - 1) // per_page, 1)
 
-    # Dropdown options (from user's own papers)
     years = sorted({p.get("year") for p in all_papers if p.get("year")})
     journals = sorted({p.get("journal") for p in all_papers if p.get("journal")})
 
@@ -324,13 +388,13 @@ def user_profile():
 
     email = session.get("email")
     users = read_json(USERS_FILE)
-
     user = next((u for u in users if u.get("email") == email), None)
+
     if not user:
         flash("User account not found.", "danger")
         return redirect(url_for("logout"))
 
-    # Ensure extra fields exist
+    # Ensure extended fields exist
     user.setdefault("institution", "")
     user.setdefault("department", "")
     user.setdefault("bio", "")
@@ -343,7 +407,7 @@ def user_profile():
         bio = request.form.get("bio", "").strip()
         new_password = request.form.get("password", "").strip()
 
-        # Email already used by someone else?
+        # Check duplicate email
         if new_email != email and any(
             u.get("email") == new_email for u in users if u is not user
         ):
@@ -358,7 +422,6 @@ def user_profile():
             if new_password:
                 user["password"] = generate_password_hash(new_password)
 
-            # Update session if email changed
             session["email"] = new_email
             session["fullname"] = fullname
 
@@ -385,7 +448,6 @@ def upload_paper():
             flash("All fields are required, including the PDF file.", "danger")
             return redirect(url_for("upload_paper"))
 
-        # Save file
         filename = secure_filename(pdf.filename)
         if not filename:
             flash("Invalid file name.", "danger")
@@ -406,8 +468,8 @@ def upload_paper():
                 "uploaded_at": datetime.datetime.now().strftime(
                     "%Y-%m-%d %H:%M:%S"
                 ),
-                "downloads": 0,   # for user analytics
-                "citations": 0,   # placeholder
+                "downloads": 0,
+                "citations": 0,
             }
         )
         write_json(PAPERS_FILE, papers)
@@ -420,8 +482,12 @@ def upload_paper():
 
 @app.route("/download/<filename>")
 def download_file(filename):
-    # Allow both admin and logged-in users
+    """
+    Download is ONLY for logged-in users.
+    Public home can show papers, but this route enforces login.
+    """
     if not login_required():
+        flash("Please login or register to download papers.", "warning")
         return redirect(url_for("login"))
 
     papers = read_json(PAPERS_FILE)
@@ -526,7 +592,7 @@ def analytics():
 
     papers = read_json(PAPERS_FILE)
 
-    # Filters for dropdowns
+    # Dropdown data
     available_years = sorted({p.get("year") for p in papers if p.get("year")})
     available_authors = sorted({p.get("author") for p in papers if p.get("author")})
     available_journals = sorted({p.get("journal") for p in papers if p.get("journal")})
@@ -539,13 +605,13 @@ def analytics():
         papers, year_filter, author_filter, journal_filter
     )
 
-    # Year statistics
+    # Year stats
     year_stats = {}
     for p in filtered:
         year = p.get("year", "Unknown")
         year_stats[year] = year_stats.get(year, 0) + 1
 
-    # Journal statistics
+    # Journal stats
     journal_stats = {}
     for p in filtered:
         journal = p.get("journal", "Unknown")
@@ -557,7 +623,7 @@ def analytics():
     journal_labels = sorted(journal_stats.keys())
     journal_values = [journal_stats[j] for j in journal_labels]
 
-    # Timeline = same as year stats for now
+    # Timeline: same as year stats for now
     timeline_labels = year_labels
     timeline_values = year_values
 
@@ -663,13 +729,13 @@ def analytics_export_pdf():
 
     filtered = get_filtered_papers_from_request()
 
-    lines = []
-    lines.append("Afri Knowledge Hub - Analytics Report")
-    lines.append("------------------------------------")
-    lines.append(
-        f"Total records: {len(filtered)} generated at {datetime.datetime.now()}"
-    )
-    lines.append("")
+    lines = [
+        "Afri Knowledge Hub - Analytics Report",
+        "------------------------------------",
+        f"Total records: {len(filtered)} generated at {datetime.datetime.now()}",
+        "",
+    ]
+
     for p in filtered:
         lines.append(
             f"{p.get('year','')} - {p.get('author','')} - "

@@ -3,111 +3,104 @@
 
 {% block content %}
 
-<!-- Logout / Flash Message -->
+<!-- Flash Messages -->
 {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-        <div id="flashBox" class="flex justify-center mt-6">
-            {% for category, message in messages %}
-            <div class="
-                px-6 py-3 rounded-xl shadow-md border text-sm font-medium
-                {% if category == 'success' %} bg-green-100 border-green-300 text-green-700 
-                {% elif category == 'danger' %} bg-red-100 border-red-300 text-red-700
-                {% elif category == 'warning' %} bg-yellow-100 border-yellow-300 text-yellow-700
-                {% else %} bg-blue-100 border-blue-300 text-blue-700{% endif %}
-                animate-fadeIn
-            ">
-                {{ message }}
-            </div>
-            {% endfor %}
+  {% if messages %}
+    <div id="flashBox" class="flex justify-center mt-6">
+      {% for category, message in messages %}
+        <div class="
+          px-6 py-3 rounded-xl shadow-md border text-sm font-medium
+          {% if category == 'success' %} bg-green-100 border-green-300 text-green-700
+          {% elif category == 'danger' %} bg-red-100 border-red-300 text-red-700
+          {% elif category == 'warning' %} bg-yellow-100 border-yellow-300 text-yellow-700
+          {% else %} bg-blue-100 border-blue-300 text-blue-700{% endif %}
+          animate-fadeIn
+        ">
+          {{ message }}
         </div>
-    {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
 {% endwith %}
 
-<!-- LOGIN SECTION -->
+<!-- LOGIN CARD -->
 <div class="flex justify-center mt-10 premium-font">
-    <div class="auth-card w-full max-w-md">
+  <div class="auth-card w-full max-w-md">
 
-        <!-- Avatar -->
-        <div class="text-center">
-            <img src="{{ url_for('static', filename='avatar.png') }}"
-                 class="mx-auto rounded-full shadow-md w-24 h-24 object-cover border-4 border-gray-200">
-            <h2 class="mt-4 text-2xl font-bold">Sign In</h2>
-            <p class="text-gray-500 text-sm">Afri Knowledge Hub</p>
-        </div>
-
-        <!-- Login Form -->
-        <form method="POST" class="mt-6 space-y-4">
-
-            <!-- Email Input -->
-            <div class="flex">
-                <div class="input-icon">
-                    <i class="bi bi-envelope-fill text-blue-600"></i>
-                </div>
-                <input type="email" name="email"
-                       class="input-field" placeholder="Email" required>
-            </div>
-
-            <!-- Password Input -->
-            <div class="flex">
-                <div class="input-icon">
-                    <i class="bi bi-lock-fill text-blue-600"></i>
-                </div>
-                <input type="password" name="password"
-                       class="input-field" placeholder="Password" required>
-            </div>
-
-            <!-- Remember + Forgot -->
-            <div class="flex justify-between items-center text-sm">
-                <label class="flex items-center gap-2 text-gray-600">
-                    <input type="checkbox" class="h-4 w-4">
-                    Remember Me
-                </label>
-
-                <a href="#" class="text-blue-600 font-semibold hover:underline">
-                    Forgot Password?
-                </a>
-            </div>
-
-            <!-- Login Button -->
-            <button class="primary-btn">Sign In</button>
-
-        </form>
-
-        <!-- Divider -->
-        <div class="soft-divider my-6"></div>
-
-        <!-- Register Link -->
-        <p class="text-center text-sm text-gray-600">
-            No account?
-            <a href="{{ url_for('register') }}" class="text-blue-600 font-semibold hover:underline">
-                Register here
-            </a>
-        </p>
-
+    <!-- Avatar + Heading -->
+    <div class="text-center">
+      <img src="{{ url_for('static', filename='avatar.png') }}"
+           class="mx-auto rounded-full shadow-md w-24 h-24 object-cover border-4 border-gray-200">
+      <h2 class="mt-4 text-2xl font-bold">Sign In</h2>
+      <p class="text-gray-500 text-sm">Afri Knowledge Hub</p>
     </div>
+
+    <!-- Login Form -->
+    <form method="POST" class="mt-6 space-y-4">
+
+      <!-- Email -->
+      <div class="flex">
+        <div class="input-icon">
+          <i class="bi bi-envelope-fill text-blue-600"></i>
+        </div>
+        <input type="email" name="email" class="input-field" placeholder="Email" required>
+      </div>
+
+      <!-- Password -->
+      <div class="flex">
+        <div class="input-icon">
+          <i class="bi bi-lock-fill text-blue-600"></i>
+        </div>
+        <input type="password" name="password" class="input-field" placeholder="Password" required>
+      </div>
+
+      <!-- Remember + Forgot -->
+      <div class="flex justify-between items-center text-sm">
+        <label class="flex items-center gap-2 text-gray-600">
+          <input type="checkbox" class="h-4 w-4">
+          Remember Me
+        </label>
+
+        <a href="#" class="text-blue-600 font-semibold hover:underline">
+          Forgot Password?
+        </a>
+      </div>
+
+      <!-- Submit -->
+      <button class="primary-btn">Sign In</button>
+    </form>
+
+    <!-- Divider -->
+    <div class="soft-divider my-6"></div>
+
+    <!-- Register link -->
+    <p class="text-center text-sm text-gray-600">
+      No account?
+      <a href="{{ url_for('register') }}" class="text-blue-600 font-semibold hover:underline">
+        Register here
+      </a>
+    </p>
+  </div>
 </div>
 
-
-<!-- Auto-Fade Flash Message -->
 <script>
-    setTimeout(() => {
-        const flash = document.getElementById("flashBox");
-        if (flash) {
-            flash.style.transition = "0.6s ease";
-            flash.style.opacity = "0";
-        }
-    }, 4000);
+  setTimeout(() => {
+    const flash = document.getElementById("flashBox");
+    if (flash) {
+      flash.style.transition = "0.6s ease";
+      flash.style.opacity = "0";
+    }
+  }, 4000);
 </script>
 
 <style>
-    .animate-fadeIn {
-        animation: fadeIn 0.6s ease-out;
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(-10px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
+  .animate-fadeIn {
+    animation: fadeIn 0.6s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
 </style>
 
 {% endblock %}

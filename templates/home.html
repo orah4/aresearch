@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Afri Knowledge Hub{% endblock %}
+
+{% block content %}
+
+<!-- HERO SECTION -->
+<section class="w-full bg-white border-b py-14">
+  <div class="max-w-7xl mx-auto px-6 text-center md:text-left">
+
+    <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight">
+      Africa's Open Knowledge Gateway
+    </h1>
+
+    <p class="text-gray-600 mt-3 max-w-2xl">
+      Search, discover, and access African research. Explore journals, theses, datasets,
+      and scholarly works from across the continent.
+    </p>
+
+    <!-- SEARCH BAR -->
+    <form method="GET" action="{{ url_for('home') }}" class="mt-8 w-full">
+      <div class="flex flex-col md:flex-row gap-3 justify-center md:justify-start">
+
+        <!-- FIELD SELECT -->
+        <select name="field"
+                class="border rounded-lg px-3 py-3 text-sm w-full md:w-48 bg-white shadow-sm">
+          <option value="">All Fields</option>
+          <option value="health" {% if field == 'health' %}selected{% endif %}>Health & Medicine</option>
+          <option value="agriculture" {% if field == 'agriculture' %}selected{% endif %}>Agriculture</option>
+          <option value="education" {% if field == 'education' %}selected{% endif %}>Education</option>
+          <option value="engineering" {% if field == 'engineering' %}selected{% endif %}>Engineering</option>
+          <option value="social_sciences" {% if field == 'social_sciences' %}selected{% endif %}>Social Sciences</option>
+          <option value="governance" {% if field == 'governance' %}selected{% endif %}>Governance</option>
+        </select>
+
+        <!-- SEARCH INPUT -->
+        <div class="flex flex-1 border rounded-lg shadow-sm overflow-hidden bg-white">
+          <input type="text" name="q" value="{{ q or '' }}"
+                 class="flex-1 px-4 py-3 text-sm outline-none"
+                 placeholder="Search authors, journals, institutions, topics, year...">
+
+          <button class="px-6 bg-blue-600 text-white font-semibold hover:bg-blue-700">
+            Search
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- RESULTS SECTION -->
+<section class="max-w-7xl mx-auto px-6 py-10">
+  <div class="flex items-center justify-between mb-6">
+    <h2 class="text-xl font-bold text-gray-800">
+      {% if q %}Search Results{% else %}Recently Added{% endif %}
+    </h2>
+
+    {% if papers|length > 0 %}
+      <span class="text-xs text-gray-500">{{ papers|length }} paper(s)</span>
+    {% endif %}
+  </div>
+
+  {% if papers|length == 0 %}
+    <p class="text-sm text-gray-500">No papers found. Try a different search.</p>
+
+  {% else %}
+    <div class="space-y-4">
+      {% for paper in papers %}
+        <div class="bg-white rounded-xl border shadow-sm p-5 hover:shadow-md transition cursor-pointer">
+
+          <!-- TITLE / DOWNLOAD -->
+          <a href="{{ url_for('download_file', filename=paper.file) }}"
+             class="text-lg font-semibold text-blue-700 hover:underline block">
+            {{ paper.title }}
+          </a>
+
+          <!-- AUTHOR + YEAR + JOURNAL (optional) -->
+          <p class="mt-1 text-sm text-gray-600">
+            <span class="font-medium">{{ paper.author }}</span>
+            &nbsp;•&nbsp; {{ paper.year }}
+            {% if paper.journal %}
+              &nbsp;•&nbsp; {{ paper.journal }}
+            {% endif %}
+          </p>
+
+          <!-- TAGS -->
+          {% if paper.tags %}
+            <div class="mt-3 flex flex-wrap gap-2">
+              {% for tag in paper.tags %}
+                <span class="px-3 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
+                  {{ tag }}
+                </span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+{% endblock %}
