@@ -1,7 +1,5 @@
-Flask
-gunicorn
-json5
-chart.js
+Flask==3.0.2
+gunicorn==21.2.0
 python-dotenv
-flask_session
+Flask-Session
 
